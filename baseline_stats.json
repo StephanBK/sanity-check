@@ -1,0 +1,114 @@
+{
+  "avg_panel_area_ft2": {
+    "n": 17,
+    "min": 10.847801,
+    "max": 70.877315,
+    "mean": 27.130717,
+    "mean_minus_20pct": 21.704574,
+    "mean_plus_20pct": 32.55686
+  },
+  "sell_price_per_sf": {
+    "n": 18,
+    "min": 20.685307,
+    "max": 95.391424,
+    "mean": 45.555988,
+    "mean_minus_20pct": 36.44479,
+    "mean_plus_20pct": 54.667185
+  },
+  "sell_price_per_panel": {
+    "n": 18,
+    "min": 396.825397,
+    "max": 2732.468349,
+    "mean": 1114.791724,
+    "mean_minus_20pct": 891.833379,
+    "mean_plus_20pct": 1337.750068
+  },
+  "gross_profit_margin": {
+    "n": 18,
+    "min": 0.143367,
+    "max": 0.444636,
+    "mean": 0.22037,
+    "mean_minus_20pct": 0.176296,
+    "mean_plus_20pct": 0.264444
+  },
+  "net_profit_margin": {
+    "n": 18,
+    "min": 0.071808,
+    "max": 0.370483,
+    "mean": 0.137,
+    "mean_minus_20pct": 0.1096,
+    "mean_plus_20pct": 0.1644
+  },
+  "igr_desired_margin_product": {
+    "n": 18,
+    "min": 0.2,
+    "max": 0.3,
+    "mean": 0.294444,
+    "mean_minus_20pct": 0.235556,
+    "mean_plus_20pct": 0.353333
+  },
+  "igr_desired_margin_install": {
+    "n": 18,
+    "min": 0.2,
+    "max": 0.2,
+    "mean": 0.2,
+    "mean_minus_20pct": 0.16,
+    "mean_plus_20pct": 0.24
+  },
+  "swr_desired_margin_product": {
+    "n": 18,
+    "min": 0.2,
+    "max": 0.5455,
+    "mean": 0.23437,
+    "mean_minus_20pct": 0.187496,
+    "mean_plus_20pct": 0.281244
+  },
+  "swr_desired_margin_install": {
+    "n": 18,
+    "min": 0.2,
+    "max": 0.3,
+    "mean": 0.211111,
+    "mean_minus_20pct": 0.168889,
+    "mean_plus_20pct": 0.253333
+  },
+  "total_cost_per_sf": {
+    "n": 18,
+    "min": 11.487875,
+    "max": 75.594359,
+    "mean": 35.380871,
+    "mean_minus_20pct": 28.304696,
+    "mean_plus_20pct": 42.457045
+  },
+  "total_cost_per_panel": {
+    "n": 18,
+    "min": 307.063116,
+    "max": 2165.385365,
+    "mean": 860.360606,
+    "mean_minus_20pct": 688.288485,
+    "mean_plus_20pct": 1032.432727
+  },
+  "materials_pct_of_product_cost": {
+    "n": 17,
+    "min": 0.278389,
+    "max": 0.954944,
+    "mean": 0.794453,
+    "mean_minus_20pct": 0.635562,
+    "mean_plus_20pct": 0.953343
+  },
+  "shipping_cost_per_panel": {
+    "n": 18,
+    "min": 15.29052,
+    "max": 649.166667,
+    "mean": 125.128896,
+    "mean_minus_20pct": 100.103117,
+    "mean_plus_20pct": 150.154675
+  },
+  "shipping_margin": {
+    "n": 18,
+    "min": 0.1,
+    "max": 0.1,
+    "mean": 0.1,
+    "mean_minus_20pct": 0.08,
+    "mean_plus_20pct": 0.12
+  }
+}

@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>INOVUES Sanity Check</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: #f4f6f8;
+    color: #1a1a2e;
+    min-height: 100vh;
+  }
+
+  header {
+    background: #1a1a2e;
+    color: white;
+    padding: 18px 32px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  header .logo { font-size: 22px; font-weight: 700; letter-spacing: 1px; }
+  header .sub  { font-size: 13px; opacity: 0.6; }
+
+  .tabs {
+    background: #22243a;
+    display: flex;
+    gap: 0;
+    padding: 0 32px;
+  }
+  .tab {
+    padding: 12px 22px;
+    color: rgba(255,255,255,0.55);
+    cursor: pointer;
+    font-size: 14px;
+    border-bottom: 3px solid transparent;
+    transition: all 0.15s;
+  }
+  .tab:hover { color: white; }
+  .tab.active { color: white; border-bottom-color: #00c9a7; }
+
+  .page { display: none; padding: 32px; max-width: 1100px; margin: 0 auto; }
+  .page.active { display: block; }
+
+  /* Upload card */
+  .upload-card {
+    background: white;
+    border-radius: 10px;
+    padding: 40px;
+    text-align: center;
+    border: 2px dashed #d0d7e2;
+    cursor: pointer;
+    transition: border-color 0.2s;
+    margin-bottom: 24px;
+  }
+  .upload-card:hover, .upload-card.dragover { border-color: #00c9a7; }
+  .upload-card h2 { font-size: 18px; margin-bottom: 8px; color: #1a1a2e; }
+  .upload-card p  { font-size: 14px; color: #888; margin-bottom: 20px; }
+  .upload-card input[type=file] { display: none; }
+
+  .btn {
+    display: inline-block;
+    padding: 11px 26px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: opacity 0.15s;
+  }
+  .btn:hover { opacity: 0.85; }
+  .btn-primary { background: #00c9a7; color: white; }
+  .btn-secondary { background: #e8edf3; color: #333; }
+  .btn-sm { padding: 6px 14px; font-size: 13px; }
+
+  /* Results */
+  .result-header {
+    background: white;
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin-bottom: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .result-header h2 { font-size: 18px; }
+  .result-header .meta { font-size: 13px; color: #888; margin-top: 4px; }
+
+  .summary-pills { display: flex; gap: 10px; }
+  .pill {
+    padding: 6px 16px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .pill-green  { background: #d4f7ee; color: #0a7a5e; }
+  .pill-yellow { background: #fff5cc; color: #7a5f00; }
+  .pill-red    { background: #fde8e8; color: #9b1c1c; }
+
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 16px;
+  }
+
+  .metric-card {
+    background: white;
+    border-radius: 10px;
+    padding: 18px 20px;
+    border-left: 5px solid #ccc;
+  }
+  .metric-card.GREEN  { border-left-color: #00c9a7; }
+  .metric-card.YELLOW { border-left-color: #f6c90e; }
+  .metric-card.RED    { border-left-color: #e05252; }
+  .metric-card.MISSING, .metric-card.NO_BASELINE { border-left-color: #aaa; }
+
+  .metric-name  { font-size: 13px; color: #666; margin-bottom: 6px; }
+  .metric-value { font-size: 22px; font-weight: 700; margin-bottom: 8px; }
+  .metric-value.GREEN  { color: #0a7a5e; }
+  .metric-value.YELLOW { color: #7a5f00; }
+  .metric-value.RED    { color: #9b1c1c; }
+
+  .metric-bar-wrap { background: #f0f2f5; border-radius: 4px; height: 6px; position: relative; margin-bottom: 8px; }
+  .metric-bar      { height: 6px; border-radius: 4px; position: absolute; }
+  .metric-bar.GREEN  { background: #00c9a7; }
+  .metric-bar.YELLOW { background: #f6c90e; }
+  .metric-bar.RED    { background: #e05252; }
+  .metric-dot { width: 10px; height: 10px; border-radius: 50%; background: #333; position: absolute; top: -2px; transform: translateX(-50%); }
+
+  .metric-range { font-size: 11px; color: #aaa; display: flex; justify-content: space-between; }
+  .metric-direction {
+    font-size: 11px; font-weight: 600; margin-top: 4px;
+    display: inline-block; padding: 2px 8px; border-radius: 10px;
+  }
+  .dir-HIGH { background: #fde8e8; color: #9b1c1c; }
+  .dir-LOW  { background: #e8f0fe; color: #1a56db; }
+
+  /* Baseline tab */
+  .stats-table { width: 100%; border-collapse: collapse; background: white; border-radius: 10px; overflow: hidden; }
+  .stats-table th {
+    background: #1a1a2e; color: white;
+    padding: 12px 14px; text-align: left; font-size: 13px;
+  }
+  .stats-table td { padding: 11px 14px; font-size: 13px; border-bottom: 1px solid #f0f2f5; }
+  .stats-table tr:last-child td { border-bottom: none; }
+  .stats-table tr:hover td { background: #f9fafb; }
+
+  /* History */
+  .history-item {
+    background: white; border-radius: 10px;
+    padding: 16px 20px; margin-bottom: 12px;
+    display: flex; justify-content: space-between; align-items: center;
+    cursor: pointer; transition: box-shadow 0.15s;
+  }
+  .history-item:hover { box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+  .history-name { font-weight: 600; font-size: 15px; }
+  .history-meta { font-size: 12px; color: #888; margin-top: 3px; }
+
+  /* Spinner */
+  .spinner {
+    width: 36px; height: 36px;
+    border: 4px solid #e0e0e0;
+    border-top-color: #00c9a7;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    margin: 30px auto;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .hidden { display: none !important; }
+  .error-box { background: #fde8e8; color: #9b1c1c; padding: 14px 18px; border-radius: 8px; margin-bottom: 16px; }
+  .section-title { font-size: 16px; font-weight: 700; margin-bottom: 16px; color: #1a1a2e; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo">INOVUES</div>
+    <div class="sub">Estimate Sanity Check</div>
+  </div>
+</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="showTab('check')">Check Estimate</div>
+  <div class="tab" onclick="showTab('baseline')">Baseline Stats</div>
+  <div class="tab" onclick="showTab('history')">History</div>
+  <div class="tab" onclick="showTab('add')">Add to Baseline</div>
+</div>
+
+<!-- CHECK TAB -->
+<div class="page active" id="tab-check">
+  <div class="upload-card" id="dropzone" onclick="document.getElementById('fileInput').click()">
+    <h2>Upload Estimate for Review</h2>
+    <p>Drop an Excel estimate file here or click to browse</p>
+    <input type="file" id="fileInput" accept=".xlsx" onchange="handleFile(this.files[0])">
+    <button class="btn btn-primary" onclick="event.stopPropagation(); document.getElementById('fileInput').click()">Browse File</button>
+  </div>
+
+  <div id="errorBox" class="error-box hidden"></div>
+  <div id="spinner" class="spinner hidden"></div>
+  <div id="results" class="hidden"></div>
+</div>
+
+<!-- BASELINE TAB -->
+<div class="page" id="tab-baseline">
+  <div class="section-title">Baseline Ranges (18 projects)</div>
+  <table class="stats-table" id="statsTable">
+    <thead>
+      <tr>
+        <th>Metric</th>
+        <th>N</th>
+        <th>Min</th>
+        <th>Max</th>
+        <th>Mean</th>
+        <th>Mean −20%</th>
+        <th>Mean +20%</th>
+      </tr>
+    </thead>
+    <tbody id="statsBody"></tbody>
+  </table>
+</div>
+
+<!-- HISTORY TAB -->
+<div class="page" id="tab-history">
+  <div class="section-title">Previous Checks</div>
+  <div id="historyList"></div>
+</div>
+
+<!-- ADD TO BASELINE TAB -->
+<div class="page" id="tab-add">
+  <div class="upload-card" id="dropzoneAdd" onclick="document.getElementById('fileInputAdd').click()">
+    <h2>Add Reviewed Estimate to Baseline</h2>
+    <p>Only upload files that have been reviewed and approved</p>
+    <input type="file" id="fileInputAdd" accept=".xlsx" onchange="handleAddBaseline(this.files[0])">
+    <button class="btn btn-secondary" onclick="event.stopPropagation(); document.getElementById('fileInputAdd').click()">Browse File</button>
+  </div>
+  <div id="addResult"></div>
+</div>
+
+<script>
+const METRIC_LABELS = {
+  avg_panel_area_ft2:            "Avg Panel Area (ft²/panel)",
+  sell_price_per_sf:             "Sell Price per SF ($/SF)",
+  sell_price_per_panel:          "Sell Price per Panel ($/panel)",
+  gross_profit_margin:           "Gross Profit Margin",
+  net_profit_margin:             "Net Profit Margin",
+  igr_desired_margin_product:    "IGR Desired Margin – Product",
+  igr_desired_margin_install:    "IGR Desired Margin – Install",
+  swr_desired_margin_product:    "SWR Desired Margin – Product",
+  swr_desired_margin_install:    "SWR Desired Margin – Install",
+  total_cost_per_sf:             "Total Cost per SF ($/SF)",
+  total_cost_per_panel:          "Total Cost per Panel ($/panel)",
+  materials_pct_of_product_cost: "Materials as % of Product Cost",
+  shipping_cost_per_panel:       "Shipping Cost per Panel ($/panel)",
+  shipping_margin:               "Shipping Margin",
+};
+
+const IS_PERCENT = new Set([
+  "gross_profit_margin","net_profit_margin",
+  "igr_desired_margin_product","igr_desired_margin_install",
+  "swr_desired_margin_product","swr_desired_margin_install",
+  "materials_pct_of_product_cost","shipping_margin"
+]);
+
+function fmt(val, metric) {
+  if (val === null || val === undefined) return "—";
+  if (IS_PERCENT.has(metric)) return (val * 100).toFixed(1) + "%";
+  if (metric === "avg_panel_area_ft2") return val.toFixed(2) + " ft²";
+  if (metric.includes("per_sf") || metric.includes("per_panel") || metric.includes("cost_per")) {
+    return "$" + val.toFixed(2);
+  }
+  return val.toFixed(2);
+}
+
+function showTab(name) {
+  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+  document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+  document.getElementById("tab-" + name).classList.add("active");
+  event.target.classList.add("active");
+  if (name === "baseline") loadStats();
+  if (name === "history") loadHistory();
+}
+
+// ── Drag & drop ──
+const dz = document.getElementById("dropzone");
+dz.addEventListener("dragover", e => { e.preventDefault(); dz.classList.add("dragover"); });
+dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
+dz.addEventListener("drop", e => {
+  e.preventDefault(); dz.classList.remove("dragover");
+  if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+});
+
+async function handleFile(file) {
+  if (!file) return;
+  const err = document.getElementById("errorBox");
+  const spin = document.getElementById("spinner");
+  const res = document.getElementById("results");
+  err.classList.add("hidden");
+  res.classList.add("hidden");
+  spin.classList.remove("hidden");
+
+  const fd = new FormData();
+  fd.append("file", file);
+
+  try {
+    const r = await fetch("/api/check", { method: "POST", body: fd });
+    const data = await r.json();
+    spin.classList.add("hidden");
+    if (!r.ok) { err.textContent = data.detail || "Error"; err.classList.remove("hidden"); return; }
+    renderResults(data, res);
+    res.classList.remove("hidden");
+  } catch(e) {
+    spin.classList.add("hidden");
+    err.textContent = "Network error: " + e.message;
+    err.classList.remove("hidden");
+  }
+}
+
+function renderResults(data, container) {
+  const flags = data.flags;
+  let green = 0, yellow = 0, red = 0;
+  for (const f of Object.values(flags)) {
+    if (f.status === "GREEN") green++;
+    else if (f.status === "YELLOW") yellow++;
+    else if (f.status === "RED") red++;
+  }
+
+  let html = `
+    <div class="result-header">
+      <div>
+        <h2>${data.project_name || data.filename}</h2>
+        <div class="meta">SWR panels: ${data.swr_panel_count || 0} &nbsp;|&nbsp; IGR panels: ${data.igr_panel_count || 0}</div>
+      </div>
+      <div class="summary-pills">
+        <span class="pill pill-green">✓ ${green} OK</span>
+        <span class="pill pill-yellow">⚠ ${yellow} Review</span>
+        <span class="pill pill-red">✗ ${red} Flag</span>
+      </div>
+    </div>
+    <div class="metrics-grid">
+  `;
+
+  for (const [metric, flag] of Object.entries(flags)) {
+    const label = METRIC_LABELS[metric] || metric;
+    const status = flag.status;
+    const val = flag.value;
+    const fmtVal = fmt(val, metric);
+
+    // Bar position: clamp value between min and max, show as %
+    let barHtml = "";
+    if (status !== "MISSING" && status !== "NO_BASELINE" && val !== null) {
+      const mn = flag.min, mx = flag.max, mean = flag.mean;
+      const range = mx - mn || 1;
+      const valPct = Math.min(100, Math.max(0, ((val - mn) / range) * 100));
+      const lo20  = Math.min(100, Math.max(0, ((flag.mean_minus_20pct - mn) / range) * 100));
+      const hi20  = Math.min(100, Math.max(0, ((flag.mean_plus_20pct  - mn) / range) * 100));
+      barHtml = `
+        <div class="metric-bar-wrap">
+          <div class="metric-bar ${status}" style="left:${lo20}%;width:${hi20-lo20}%"></div>
+          <div class="metric-dot" style="left:${valPct}%"></div>
+        </div>
+        <div class="metric-range"><span>${fmt(mn,metric)}</span><span>mean: ${fmt(mean,metric)}</span><span>${fmt(mx,metric)}</span></div>
+      `;
+    }
+
+    const dirHtml = flag.direction
+      ? `<span class="metric-direction dir-${flag.direction}">${flag.direction}</span>`
+      : "";
+
+    html += `
+      <div class="metric-card ${status}">
+        <div class="metric-name">${label}</div>
+        <div class="metric-value ${status}">${fmtVal}</div>
+        ${barHtml}
+        ${dirHtml}
+      </div>
+    `;
+  }
+
+  html += `</div>`;
+  container.innerHTML = html;
+}
+
+// ── Baseline stats ──
+async function loadStats() {
+  const body = document.getElementById("statsBody");
+  body.innerHTML = "<tr><td colspan='7'>Loading...</td></tr>";
+  const r = await fetch("/api/baseline/stats");
+  const stats = await r.json();
+  body.innerHTML = "";
+  for (const [metric, s] of Object.entries(stats)) {
+    const label = METRIC_LABELS[metric] || metric;
+    body.innerHTML += `
+      <tr>
+        <td>${label}</td>
+        <td>${s.n}</td>
+        <td>${fmt(s.min, metric)}</td>
+        <td>${fmt(s.max, metric)}</td>
+        <td>${fmt(s.mean, metric)}</td>
+        <td>${fmt(s.mean_minus_20pct, metric)}</td>
+        <td>${fmt(s.mean_plus_20pct, metric)}</td>
+      </tr>`;
+  }
+}
+
+// ── History ──
+async function loadHistory() {
+  const list = document.getElementById("historyList");
+  list.innerHTML = "Loading...";
+  const r = await fetch("/api/history");
+  const history = await r.json();
+  if (!history.length) { list.innerHTML = "<p style='color:#888'>No checks yet.</p>"; return; }
+  list.innerHTML = "";
+  for (const item of [...history].reverse()) {
+    const flags = item.flags || {};
+    let g=0,y=0,red=0;
+    for (const f of Object.values(flags)) {
+      if (f.status==="GREEN") g++;
+      else if (f.status==="YELLOW") y++;
+      else if (f.status==="RED") red++;
+    }
+    const d = new Date(item.checked_at).toLocaleDateString();
+    list.innerHTML += `
+      <div class="history-item">
+        <div>
+          <div class="history-name">${item.project_name || item.filename}</div>
+          <div class="history-meta">${item.filename} &nbsp;·&nbsp; ${d}</div>
+        </div>
+        <div class="summary-pills">
+          <span class="pill pill-green">✓ ${g}</span>
+          <span class="pill pill-yellow">⚠ ${y}</span>
+          <span class="pill pill-red">✗ ${red}</span>
+        </div>
+      </div>`;
+  }
+}
+
+// ── Add to baseline ──
+async function handleAddBaseline(file) {
+  if (!file) return;
+  const res = document.getElementById("addResult");
+  res.innerHTML = '<div class="spinner"></div>';
+  const fd = new FormData();
+  fd.append("file", file);
+  try {
+    const r = await fetch("/api/baseline/add", { method: "POST", body: fd });
+    const data = await r.json();
+    if (!r.ok) {
+      res.innerHTML = `<div class="error-box">${data.detail}</div>`;
+    } else {
+      res.innerHTML = `<div style="background:#d4f7ee;color:#0a7a5e;padding:14px 18px;border-radius:8px;">
+        ✓ ${data.message} Baseline now has ${data.baseline_count} projects.
+      </div>`;
+    }
+  } catch(e) {
+    res.innerHTML = `<div class="error-box">Network error: ${e.message}</div>`;
+  }
+}
+</script>
+</body>
+</html>
