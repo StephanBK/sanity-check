@@ -31,14 +31,6 @@
     "mean_minus_20pct": 0.176296,
     "mean_plus_20pct": 0.264444
   },
-  "net_profit_margin": {
-    "n": 18,
-    "min": 0.071808,
-    "max": 0.370483,
-    "mean": 0.137,
-    "mean_minus_20pct": 0.1096,
-    "mean_plus_20pct": 0.1644
-  },
   "igr_desired_margin_product": {
     "n": 18,
     "min": 0.2,
@@ -110,5 +102,22 @@
     "mean": 0.1,
     "mean_minus_20pct": 0.08,
     "mean_plus_20pct": 0.12
+  },
+  "shipping_pct_of_total_cost": {
+    "n": 11,
+    "min": 0.035278905722699136,
+    "max": 0.18288136746064318,
+    "mean": 0.06921774920583658,
+    "mean_minus_20pct": 0.055374199364669266,
+    "mean_plus_20pct": 0.08306129904700389
+  },
+  "glazing_ship_pct": {
+    "n": 12,
+    "min": 0.05,
+    "max": 0.1599156307485118,
+    "mean": 0.0950219486895801,
+    "mean_minus_20pct": 0.07601755895166408,
+    "mean_plus_20pct": 0.11402633842749611,
+    "_note": "Uses hard threshold: >10% YELLOW, >12% RED"
   }
 }

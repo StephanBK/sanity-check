@@ -243,11 +243,10 @@
 
 <script>
 const METRIC_LABELS = {
+  gross_profit_margin:           "Gross Profit Margin ★",
   avg_panel_area_ft2:            "Avg Panel Area (ft²/panel)",
   sell_price_per_sf:             "Sell Price per SF ($/SF)",
   sell_price_per_panel:          "Sell Price per Panel ($/panel)",
-  gross_profit_margin:           "Gross Profit Margin",
-  net_profit_margin:             "Net Profit Margin",
   igr_desired_margin_product:    "IGR Desired Margin – Product",
   igr_desired_margin_install:    "IGR Desired Margin – Install",
   swr_desired_margin_product:    "SWR Desired Margin – Product",
@@ -257,13 +256,16 @@ const METRIC_LABELS = {
   materials_pct_of_product_cost: "Materials as % of Product Cost",
   shipping_cost_per_panel:       "Shipping Cost per Panel ($/panel)",
   shipping_margin:               "Shipping Margin",
+  glazing_ship_pct:              "Glazing Ship% (L65)",
+  shipping_pct_of_total_cost:    "Shipping as % of Total Project Cost",
 };
 
 const IS_PERCENT = new Set([
-  "gross_profit_margin","net_profit_margin",
+  "gross_profit_margin",
   "igr_desired_margin_product","igr_desired_margin_install",
   "swr_desired_margin_product","swr_desired_margin_install",
-  "materials_pct_of_product_cost","shipping_margin"
+  "materials_pct_of_product_cost","shipping_margin",
+  "glazing_ship_pct","shipping_pct_of_total_cost"
 ]);
 
 function fmt(val, metric) {

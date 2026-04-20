@@ -18,11 +18,10 @@ BASELINE_STATS_PATH = os.path.join(BASE_DIR, "baseline_stats.json")
 CHECKS_HISTORY_PATH = os.path.join(BASE_DIR, "checks_history.json")
 
 METRICS = [
+    "gross_profit_margin",              # PRIMARY check
     "avg_panel_area_ft2",
     "sell_price_per_sf",
     "sell_price_per_panel",
-    "gross_profit_margin",
-    "net_profit_margin",
     "igr_desired_margin_product",
     "igr_desired_margin_install",
     "swr_desired_margin_product",
@@ -32,14 +31,18 @@ METRICS = [
     "materials_pct_of_product_cost",
     "shipping_cost_per_panel",
     "shipping_margin",
+    "glazing_ship_pct",                 # NEW: L65, hard threshold >10% YELLOW / >12% RED
+    "shipping_pct_of_total_cost",       # NEW: N5 / total project cost, ±20% band
 ]
 
+# Metrics that are the headline checks (displayed prominently)
+PRIMARY_METRICS = {"gross_profit_margin"}
+
 METRIC_LABELS = {
+    "gross_profit_margin":            "Gross Profit Margin (%) ★",
     "avg_panel_area_ft2":             "Avg Panel Area (ft²/panel)",
     "sell_price_per_sf":              "Sell Price per SF ($/SF)",
     "sell_price_per_panel":           "Sell Price per Panel ($/panel)",
-    "gross_profit_margin":            "Gross Profit Margin (%)",
-    "net_profit_margin":              "Net Profit Margin (%)",
     "igr_desired_margin_product":     "IGR Desired Margin – Product (%)",
     "igr_desired_margin_install":     "IGR Desired Margin – Install (%)",
     "swr_desired_margin_product":     "SWR Desired Margin – Product (%)",
@@ -49,13 +52,22 @@ METRIC_LABELS = {
     "materials_pct_of_product_cost":  "Materials as % of Product Cost",
     "shipping_cost_per_panel":        "Shipping Cost per Panel ($/panel)",
     "shipping_margin":                "Shipping Margin (%)",
+    "glazing_ship_pct":               "Glazing Ship% (L65)",
+    "shipping_pct_of_total_cost":     "Shipping as % of Total Project Cost",
 }
 
 IS_PERCENT = {
-    "gross_profit_margin", "net_profit_margin",
+    "gross_profit_margin",
     "igr_desired_margin_product", "igr_desired_margin_install",
     "swr_desired_margin_product", "swr_desired_margin_install",
     "materials_pct_of_product_cost", "shipping_margin",
+    "glazing_ship_pct", "shipping_pct_of_total_cost",
+}
+
+# Hard-threshold metrics: override baseline ±20% band with explicit cutoffs.
+# {yellow_above: X, red_above: Y}  means value > X → YELLOW, value > Y → RED.
+HARD_THRESHOLDS = {
+    "glazing_ship_pct": {"yellow_above": 0.10, "red_above": 0.12},
 }
 
 
@@ -117,6 +129,22 @@ def extract_metrics(ws, fname):
             row["shipping_cost_per_panel"] = ws.cell(row=r, column=15).value
             break
 
+    # NEW: Glazing Ship% (L65). Only include if numeric (skip #DIV/0! strings).
+    l65 = ws["L65"].value
+    row["glazing_ship_pct"] = l65 if isinstance(l65, (int, float)) else None
+
+    # NEW: Shipping as % of total project cost = N5 / (total_cost_per_panel × swr_panel_count)
+    row["shipping_pct_of_total_cost"] = None
+    try:
+        pkg_ship = row.get("packaging_shipping_total")
+        tc_panel = row.get("total_cost_per_panel")
+        swr_n = row.get("swr_panel_count")
+        if (isinstance(pkg_ship, (int, float)) and isinstance(tc_panel, (int, float))
+                and isinstance(swr_n, (int, float)) and tc_panel * swr_n > 0):
+            row["shipping_pct_of_total_cost"] = pkg_ship / (tc_panel * swr_n)
+    except Exception:
+        pass
+
     return row
 
 
@@ -141,9 +169,23 @@ def compute_stats(estimates):
     return stats
 
 
-def flag_metric(value, stat):
+def flag_metric(metric, value, stat):
+    """Return status (GREEN/YELLOW/RED/MISSING) for a metric value.
+
+    Hard-threshold metrics (in HARD_THRESHOLDS) ignore baseline stats and use
+    explicit cutoffs. Everything else uses min/max + ±20% band from baseline.
+    """
     if value is None:
         return "MISSING"
+
+    if metric in HARD_THRESHOLDS:
+        t = HARD_THRESHOLDS[metric]
+        if value > t["red_above"]:
+            return "RED"
+        if value > t["yellow_above"]:
+            return "YELLOW"
+        return "GREEN"
+
     mn = stat["min"]
     mx = stat["max"]
     lo = stat["mean_minus_20pct"]
@@ -158,12 +200,33 @@ def flag_metric(value, stat):
 def run_sanity_check(extracted, stats):
     flags = {}
     for metric in METRICS:
-        if metric not in stats:
-            flags[metric] = {"status": "NO_BASELINE", "value": extracted.get(metric)}
-            continue
         value = extracted.get(metric)
+
+        # Hard-threshold metrics don't need baseline stats
+        if metric in HARD_THRESHOLDS:
+            status = flag_metric(metric, value, None)
+            flags[metric] = {
+                "status": status,
+                "value": value,
+                "direction": "HIGH" if (status in ("RED", "YELLOW") and value is not None) else None,
+                "threshold_yellow": HARD_THRESHOLDS[metric]["yellow_above"],
+                "threshold_red": HARD_THRESHOLDS[metric]["red_above"],
+                "is_primary": metric in PRIMARY_METRICS,
+                "rule": "hard_threshold",
+            }
+            continue
+
+        if metric not in stats:
+            flags[metric] = {
+                "status": "NO_BASELINE",
+                "value": value,
+                "is_primary": metric in PRIMARY_METRICS,
+                "rule": "baseline_band",
+            }
+            continue
+
         stat = stats[metric]
-        status = flag_metric(value, stat)
+        status = flag_metric(metric, value, stat)
         direction = None
         if status in ("RED", "YELLOW") and value is not None:
             direction = "HIGH" if value > stat["mean"] else "LOW"
@@ -176,6 +239,8 @@ def run_sanity_check(extracted, stats):
             "max": stat["max"],
             "mean_minus_20pct": stat["mean_minus_20pct"],
             "mean_plus_20pct": stat["mean_plus_20pct"],
+            "is_primary": metric in PRIMARY_METRICS,
+            "rule": "baseline_band",
         }
     return flags
 
@@ -239,6 +304,7 @@ async def check_estimate(file: UploadFile = File(...)):
         "flags": flags,
         "metric_labels": METRIC_LABELS,
         "is_percent": list(IS_PERCENT),
+        "primary_metrics": list(PRIMARY_METRICS),
     }
 
 
